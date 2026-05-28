@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MSCI Labs — Capability Statement 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;800;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet"/>
+<style>
+/* ════════════════════════════════════════════
+   ROOT TOKENS
+════════════════════════════════════════════ */
+:root{
+  --bg:#020408;
+  --bg1:#030609;
+  --bg2:#050c14;
+  --s1:#081220;
+  --s2:#0a1828;
+  --cyan:#00ffe7;
+  --cyan2:#00cfb8;
+  --cyan-g:rgba(0,255,231,0.18);
+  --cyan-gs:rgba(0,255,231,0.06);
+  --magenta:#ff00aa;
+  --mag-g:rgba(255,0,170,0.15);
+  --gold:#ffd700;
+  --gold-g:rgba(255,215,0,0.12);
+  --green:#39ff82;
+  --orange:#ff6b00;
+  --txt:#d8e8f0;
+  --txt2:#7a9ab0;
+  --txt3:#2d4a60;
+  --bdr:rgba(0,255,231,0.12);
+  --bdr2:rgba(0,255,231,0.06);
+  --fo:'Orbitron',monospace;
+  --fb:'Rajdhani',sans-serif;
+  --fm:'Share Tech Mono',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--txt);
+  font-family:var(--fb);
+  font-size:16px;
+  line-height:1.7;
+  overflow-x:hidden;
+  cursor:none;
+}
+
+/* ════════════════════════════════════════════
+   CUSTOM CURSOR
+════════════════════════════════════════════ */
+#cursor{
+  position:fixed;width:10px;height:10px;
+  background:var(--cyan);
+  border-radius:50%;
+  pointer-events:none;
+  z-index:9999;
+  transform:translate(-50%,-50%);
+  transition:transform 0.08s,background 0.2s;
+  mix-blend-mode:screen;
+  box-shadow:0 0 12px var(--cyan),0 0 24px var(--cyan-g);
+}
+#cursor-ring{
+  position:fixed;width:36px;height:36px;
+  border:1px solid rgba(0,255,231,0.5);
+  border-radius:50%;
+  pointer-events:none;
+  z-index:9998;
+  transform:translate(-50%,-50%);
+  transition:all 0.15s ease;
+}
+
+/* ════════════════════════════════════════════
+   LOADING SCREEN
+════════════════════════════════════════════ */
+#loader{
+  position:fixed;inset:0;z-index:10000;
+  background:var(--bg);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:2rem;
+}
+.loader-logo{
+  font-family:var(--fo);
+  font-size:3.5rem;
+  font-weight:900;
+  color:var(--cyan);
+  letter-spacing:0.2em;
+  text-shadow:0 0 40px var(--cyan),0 0 80px rgba(0,255,231,0.3);
+  animation:pulseLogo 0.8s ease infinite alternate;
+}
+@keyframes pulseLogo{
+  from{opacity:0.7;text-shadow:0 0 20px var(--cyan);}
+  to{opacity:1;text-shadow:0 0 60px var(--cyan),0 0 100px rgba(0,255,231,0.4);}
+}
+.loader-bar-wrap{
+  width:300px;height:2px;
+  background:rgba(0,255,231,0.1);
+  position:relative;overflow:hidden;
+}
+.loader-bar{
+  height:100%;background:var(--cyan);
+  width:0%;transition:width 0.05s linear;
+  box-shadow:0 0 10px var(--cyan);
+}
+.loader-text{
+  font-family:var(--fm);
+  font-size:0.7rem;color:var(--txt2);
+  letter-spacing:0.3em;
+}
+
+/* ════════════════════════════════════════════
+   CANVAS LAYERS
+════════════════════════════════════════════ */
+#c-matrix{
+  position:fixed;inset:0;z-index:0;
+  opacity:0.035;pointer-events:none;
+}
+#c-particles{
+  position:fixed;inset:0;z-index:1;
+  opacity:0.6;pointer-events:none;
+}
+/* Scanlines */
+.scanlines{
+  position:fixed;inset:0;z-index:2;
+  pointer-events:none;
+  background:repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.08) 2px,
+    rgba(0,0,0,0.08) 4px
+  );
+}
+/* Vignette */
+.vignette{
+  position:fixed;inset:0;z-index:2;
+  pointer-events:none;
+  background:radial-gradient(ellipse 80% 80% at 50% 50%,transparent 40%,rgba(0,0,0,0.6) 100%);
+}
+
+/* ════════════════════════════════════════════
+   SCROLL PROGRESS
+════════════════════════════════════════════ */
+#scroll-progress{
+  position:fixed;top:0;left:0;right:0;
+  height:2px;z-index:200;
+  background:linear-gradient(90deg,var(--cyan),var(--magenta));
+  transform-origin:left;transform:scaleX(0);
+  box-shadow:0 0 8px var(--cyan);
+}
+
+/* ════════════════════════════════════════════
+   WRAPPER
+════════════════════════════════════════════ */
+.wrapper{position:relative;z-index:3}
+
+/* ════════════════════════════════════════════
+   NAV
+════════════════════════════════════════════ */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  padding:1rem 3rem;
+  display:flex;justify-content:space-between;align-items:center;
+  background:rgba(2,4,8,0.85);
+  backdrop-filter:blur(24px);
+  border-bottom:1px solid var(--bdr);
+}
+.nav-logo{
+  font-family:var(--fo);font-weight:900;font-size:1.1rem;
+  color:var(--cyan);letter-spacing:0.15em;text-decoration:none;
+  text-shadow:0 0 20px var(--cyan-g);
+  display:flex;align-items:center;gap:0.5rem;
+}
+.nav-logo .dot{color:var(--magenta);text-shadow:0 0 15px var(--mag-g);}
+.nav-links{
+  display:flex;gap:2rem;
+  font-family:var(--fm);font-size:0.65rem;letter-spacing:0.25em;
+}
+.nav-links a{
+  color:var(--txt2);text-decoration:none;
+  transition:color 0.2s,text-shadow 0.2s;
+  cursor:none;
+}
+.nav-links a:hover{color:var(--cyan);text-shadow:0 0 10px var(--cyan-g);}
+.nav-status{
+  display:flex;align-items:center;gap:0.5rem;
+  font-family:var(--fm);font-size:0.6rem;color:var(--green);letter-spacing:0.15em;
+}
+.nav-status::before{
+  content:'';display:block;width:6px;height:6px;
+  border-radius:50%;background:var(--green);
+  animation:blink 1.5s ease infinite;
+  box-shadow:0 0 6px var(--green);
+}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+
+/* ════════════════════════════════════════════
+   HERO
+════════════════════════════════════════════ */
+.hero{
+  min-height:100vh;
+  display:flex;align-items:center;justify-content:center;
+  padding:7rem 4rem 4rem;
+  position:relative;overflow:hidden;
+}
+/* Hex grid background */
+.hex-grid{
+  position:absolute;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='104' viewBox='0 0 60 104'%3E%3Cpath d='M30 2 L58 17 L58 47 L30 62 L2 47 L2 17 Z' fill='none' stroke='rgba(0,255,231,0.06)' stroke-width='0.5'/%3E%3Cpath d='M30 62 L58 77 L58 107 L30 122 L2 107 L2 77 Z' fill='none' stroke='rgba(0,255,231,0.06)' stroke-width='0.5'/%3E%3C/svg%3E");
+  background-size:60px 104px;
+  mask-image:radial-gradient(ellipse 80% 80% at 50% 50%,black 20%,transparent 80%);
+  animation:hexShift 20s linear infinite;
+}
+@keyframes hexShift{
+  from{background-position:0 0}
+  to{background-position:60px 104px}
+}
+/* Center glow orb */
+.hero-orb{
+  position:absolute;
+  width:700px;height:700px;
+  background:radial-gradient(circle,rgba(0,255,231,0.05) 0%,rgba(0,207,184,0.03) 40%,transparent 70%);
+  top:50%;left:50%;transform:translate(-50%,-50%);
+  animation:orbPulse 4s ease infinite;
+  pointer-events:none;
+}
+@keyframes orbPulse{
+  0%,100%{transform:translate(-50%,-50%) scale(1);}
+  50%{transform:translate(-50%,-50%) scale(1.1);}
+}
+/* Diagonal accent lines */
+.hero-lines{
+  position:absolute;inset:0;overflow:hidden;pointer-events:none;
+}
+.hero-lines::before{
+  content:'';position:absolute;
+  top:-100%;left:30%;
+  width:1px;height:300%;
+  background:linear-gradient(to bottom,transparent,rgba(0,255,231,0.15),transparent);
+  animation:lineSlide 8s linear infinite;
+}
+.hero-lines::after{
+  content:'';position:absolute;
+  top:-100%;left:70%;
+  width:1px;height:300%;
+  background:linear-gradient(to bottom,transparent,rgba(255,0,170,0.1),transparent);
+  animation:lineSlide 12s linear infinite 3s;
+}
+@keyframes lineSlide{
+  from{transform:translateY(-20%)}
+  to{transform:translateY(20%)}
+}
+
+.hero-content{
+  max-width:1100px;width:100%;
+  position:relative;text-align:center;
+}
+/* Terminal header */
+.terminal-header{
+  display:inline-flex;align-items:center;gap:0.5rem;
+  border:1px solid var(--bdr);
+  background:rgba(0,255,231,0.04);
+  padding:0.5rem 1.2rem;
+  border-radius:2px;
+  font-family:var(--fm);font-size:0.65rem;
+  color:var(--cyan);letter-spacing:0.2em;
+  margin-bottom:2.5rem;
+  opacity:0;animation:fadeUp 0.6s ease 0.5s forwards;
+}
+.terminal-header::before{content:'> ';}
+.blink-cursor{
+  animation:blinkCursor 1s step-end infinite;
+  color:var(--cyan);
+}
+@keyframes blinkCursor{0%,100%{opacity:1}50%{opacity:0}}
+
+.hero-tagline{
+  font-family:var(--fm);font-size:0.72rem;
+  color:var(--magenta);letter-spacing:0.3em;
+  margin-bottom:1.5rem;
+  opacity:0;animation:fadeUp 0.6s ease 0.8s forwards;
+  text-shadow:0 0 15px var(--mag-g);
+}
+.hero-title{
+  font-family:var(--fo);
+  font-size:clamp(5rem,13vw,11rem);
+  font-weight:900;
+  line-height:0.88;
+  letter-spacing:-0.01em;
+  margin-bottom:0.3em;
+  opacity:0;animation:fadeUp 0.8s ease 1s forwards;
+}
+.hero-title .t1{
+  display:block;color:var(--txt);
+}
+.hero-title .t2{
+  display:block;
+  color:transparent;
+  -webkit-text-stroke:1.5px var(--cyan);
+  text-shadow:none;
+  position:relative;
+}
+.hero-title .t2::after{
+  content:'LABS';
+  position:absolute;left:50%;transform:translateX(-50%);
+  color:var(--cyan);
+  filter:blur(20px);
+  opacity:0.3;
+  pointer-events:none;
+}
+.hero-sub{
+  font-family:var(--fm);font-size:0.9rem;
+  color:var(--cyan2);letter-spacing:0.2em;
+  margin-bottom:3rem;
+  opacity:0;animation:fadeUp 0.6s ease 1.2s forwards;
+}
+.hero-quote-box{
+  position:relative;
+  max-width:720px;margin:0 auto 3.5rem;
+  padding:2rem 2.5rem;
+  border:1px solid var(--bdr);
+  background:linear-gradient(135deg,rgba(0,255,231,0.04),transparent);
+  text-align:left;
+  opacity:0;animation:fadeUp 0.8s ease 1.4s forwards;
+}
+.hero-quote-box::before{
+  content:'';position:absolute;
+  top:0;left:0;width:40px;height:2px;
+  background:var(--cyan);
+}
+.hero-quote-box::after{
+  content:'';position:absolute;
+  bottom:0;right:0;width:40px;height:2px;
+  background:var(--magenta);
+}
+.hero-quote-box p{
+  font-family:var(--fb);font-size:1.05rem;
+  color:var(--txt);font-style:italic;line-height:1.9;
+  font-weight:300;
+}
+.hero-badge-row{
+  display:flex;gap:0.8rem;justify-content:center;flex-wrap:wrap;
+  opacity:0;animation:fadeUp 0.7s ease 1.6s forwards;
+}
+.hbadge{
+  font-family:var(--fm);font-size:0.6rem;
+  letter-spacing:0.2em;
+  padding:0.5rem 1.2rem;
+  border:1px solid rgba(0,255,231,0.25);
+  color:var(--cyan);
+  background:rgba(0,255,231,0.04);
+  position:relative;overflow:hidden;
+  transition:all 0.3s;cursor:none;
+}
+.hbadge::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(0,255,231,0.1),transparent);
+  transform:translateX(-100%);transition:transform 0.4s;
+}
+.hbadge:hover::before{transform:translateX(100%);}
+.hbadge:hover{border-color:var(--cyan);box-shadow:0 0 20px rgba(0,255,231,0.2);color:#fff;}
+
+/* Corner decorations */
+.corner{position:absolute;width:20px;height:20px;}
+.corner-tl{top:0;left:0;border-top:2px solid var(--cyan);border-left:2px solid var(--cyan);}
+.corner-tr{top:0;right:0;border-top:2px solid var(--cyan);border-right:2px solid var(--cyan);}
+.corner-bl{bottom:0;left:0;border-bottom:2px solid var(--cyan);border-left:2px solid var(--cyan);}
+.corner-br{bottom:0;right:0;border-bottom:2px solid var(--cyan);border-right:2px solid var(--cyan);}
+
+.scroll-indicator{
+  position:absolute;bottom:3rem;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:0.6rem;
+  opacity:0;animation:fadeIn 1s ease 2.5s forwards;
+}
+.scroll-indicator span{font-family:var(--fm);font-size:0.6rem;letter-spacing:0.3em;color:var(--txt3);}
+.scroll-chevrons{display:flex;flex-direction:column;align-items:center;gap:2px;}
+.scroll-chevrons i{
+  display:block;width:10px;height:10px;
+  border-right:1px solid var(--cyan);border-bottom:1px solid var(--cyan);
+  transform:rotate(45deg);
+  animation:chevronDrop 1.5s ease infinite;
+  opacity:0;
+}
+.scroll-chevrons i:nth-child(1){animation-delay:0s;}
+.scroll-chevrons i:nth-child(2){animation-delay:0.2s;}
+.scroll-chevrons i:nth-child(3){animation-delay:0.4s;}
+@keyframes chevronDrop{
+  0%{opacity:0;transform:rotate(45deg) translate(-4px,-4px);}
+  50%{opacity:1;}
+  100%{opacity:0;transform:rotate(45deg) translate(4px,4px);}
+}
+
+/* ════════════════════════════════════════════
+   SHARED SECTION
+════════════════════════════════════════════ */
+section{padding:7rem 0;position:relative}
+.container{max-width:1200px;margin:0 auto;padding:0 4rem}
+
+.sec-tag{
+  font-family:var(--fm);font-size:0.62rem;
+  color:var(--magenta);letter-spacing:0.4em;
+  margin-bottom:0.8rem;
+  text-shadow:0 0 10px var(--mag-g);
+}
+.sec-title{
+  font-family:var(--fo);
+  font-size:clamp(2rem,4.5vw,3.5rem);
+  font-weight:800;line-height:1.05;
+  letter-spacing:-0.01em;
+  margin-bottom:1rem;
+}
+.sec-rule{
+  width:80px;height:2px;
+  background:linear-gradient(90deg,var(--cyan),var(--magenta),transparent);
+  margin-bottom:4rem;
+}
+
+/* Reveal */
+.rv{
+  opacity:0;transform:translateY(30px);
+  transition:opacity 0.8s ease,transform 0.8s ease;
+}
+.rv.on{opacity:1;transform:translateY(0);}
+
+/* ════════════════════════════════════════════
+   ABOUT
+════════════════════════════════════════════ */
+.about-sect{background:var(--bg1);}
+.about-grid{
+  display:grid;grid-template-columns:1.1fr 0.9fr;gap:6rem;align-items:start;
+}
+.about-text p{
+  font-size:1.05rem;color:var(--txt);line-height:1.95;margin-bottom:1.5rem;
+  font-weight:400;
+}
+.about-text strong{color:var(--cyan);}
+.about-text .lead{font-size:1.15rem;font-weight:500;}
+
+/* Stats panel */
+.stats-panel{
+  border:1px solid var(--bdr);
+  background:linear-gradient(135deg,var(--s1),var(--s2));
+  position:relative;overflow:hidden;
+}
+.stats-panel::before{
+  content:'';position:absolute;
+  top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--cyan),var(--magenta),transparent);
+}
+.stats-panel::after{
+  content:'SYSTEM METRICS';
+  position:absolute;top:1.2rem;right:1.5rem;
+  font-family:var(--fm);font-size:0.55rem;color:var(--txt3);letter-spacing:0.2em;
+}
+.stat-rows{display:grid;grid-template-columns:1fr 1fr;}
+.stat-cell{
+  padding:2.5rem 2rem;text-align:center;
+  border-right:1px solid var(--bdr2);border-bottom:1px solid var(--bdr2);
+  transition:background 0.3s;position:relative;overflow:hidden;
+}
+.stat-cell:nth-child(even){border-right:none;}
+.stat-cell:nth-child(n+3){border-bottom:none;}
+.stat-cell:hover{background:rgba(0,255,231,0.04);}
+.stat-cell::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,transparent,rgba(0,255,231,0.03));
+  opacity:0;transition:opacity 0.3s;
+}
+.stat-cell:hover::before{opacity:1;}
+.stat-n{
+  font-family:var(--fo);font-size:3rem;font-weight:900;
+  color:var(--cyan);line-height:1;display:block;
+  text-shadow:0 0 30px rgba(0,255,231,0.5);
+}
+.stat-l{
+  font-family:var(--fm);font-size:0.6rem;color:var(--txt2);
+  letter-spacing:0.18em;margin-top:0.5rem;display:block;
+}
+/* Highlights */
+.hi-list{margin-top:2rem;display:flex;flex-direction:column;gap:1rem;}
+.hi-item{
+  display:flex;align-items:flex-start;gap:1rem;
+  padding:1.2rem 1.5rem;
+  border:1px solid var(--bdr2);
+  background:rgba(255,255,255,0.01);
+  transition:all 0.3s;position:relative;overflow:hidden;
+}
+.hi-item::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:2px;
+  background:var(--cyan);
+  transform:scaleY(0);transform-origin:bottom;transition:transform 0.3s;
+}
+.hi-item:hover::before{transform:scaleY(1);}
+.hi-item:hover{border-color:var(--bdr);background:rgba(0,255,231,0.03);transform:translateX(4px);}
+.hi-ico{font-size:1.3rem;flex-shrink:0;margin-top:0.1rem;}
+.hi-t strong{display:block;font-size:0.95rem;color:var(--txt);margin-bottom:0.2rem;font-weight:600;}
+.hi-t span{font-size:0.83rem;color:var(--txt2);}
+
+/* ════════════════════════════════════════════
+   TIMELINE
+════════════════════════════════════════════ */
+.timeline-sect{background:var(--bg);}
+.tl-wrap{position:relative;padding-left:3.5rem;}
+.tl-wrap::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:1px;
+  background:linear-gradient(to bottom,var(--cyan) 0%,var(--magenta) 50%,rgba(0,255,231,0.1) 100%);
+}
+.tl-item{
+  position:relative;margin-bottom:4rem;
+  opacity:0;transform:translateX(-24px);
+  transition:all 0.7s ease;
+}
+.tl-item.on{opacity:1;transform:translateX(0);}
+.tl-dot{
+  position:absolute;left:-3.9rem;top:0.5rem;
+  width:14px;height:14px;border-radius:50%;
+  background:var(--bg);border:2px solid var(--cyan);
+  box-shadow:0 0 0 4px rgba(0,255,231,0.1),0 0 20px rgba(0,255,231,0.4);
+}
+.tl-year{
+  font-family:var(--fm);font-size:0.68rem;
+  color:var(--cyan);letter-spacing:0.25em;margin-bottom:0.4rem;
+}
+.tl-head{
+  font-family:var(--fo);font-size:1.3rem;font-weight:700;
+  color:var(--txt);margin-bottom:0.8rem;letter-spacing:0.02em;
+}
+.tl-body{font-size:0.93rem;color:var(--txt2);line-height:1.85;max-width:680px;}
+.tl-body strong{color:var(--txt);}
+.tl-pills{display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:1rem;}
+.pill{
+  font-family:var(--fm);font-size:0.6rem;letter-spacing:0.1em;
+  padding:0.3rem 0.9rem;
+  background:var(--cyan-gs);border:1px solid var(--bdr);
+  color:var(--cyan);transition:all 0.2s;cursor:none;
+}
+.pill:hover{background:var(--cyan-g);border-color:var(--cyan);}
+.pill.hot{background:rgba(255,0,170,0.08);border-color:rgba(255,0,170,0.3);color:var(--magenta);}
+.pill.go{background:rgba(57,255,130,0.08);border-color:rgba(57,255,130,0.3);color:var(--green);}
+
+/* ════════════════════════════════════════════
+   CAPABILITIES
+════════════════════════════════════════════ */
+.cap-sect{background:var(--bg2);}
+.cap-grid{
+  display:grid;grid-template-columns:repeat(2,1fr);gap:1.5rem;
+}
+.cap-card{
+  background:var(--s1);
+  border:1px solid var(--bdr2);
+  padding:2.8rem 2.5rem;
+  position:relative;overflow:hidden;
+  transition:all 0.4s;
+  opacity:0;transform:translateY(24px);
+  transition:opacity 0.7s ease,transform 0.7s ease,border-color 0.3s,background 0.3s,box-shadow 0.3s;
+  cursor:none;
+}
+.cap-card.on{opacity:1;transform:translateY(0);}
+/* Glowing corner accent */
+.cap-card::before{
+  content:'';position:absolute;top:0;left:0;
+  width:0;height:0;
+  border-top:2px solid var(--cyan);
+  border-left:2px solid var(--cyan);
+  transition:width 0.4s,height 0.4s;
+}
+.cap-card::after{
+  content:'';position:absolute;bottom:0;right:0;
+  width:0;height:0;
+  border-bottom:2px solid var(--magenta);
+  border-right:2px solid var(--magenta);
+  transition:width 0.4s,height 0.4s;
+}
+.cap-card:hover::before{width:40px;height:40px;}
+.cap-card:hover::after{width:40px;height:40px;}
+.cap-card:hover{
+  border-color:var(--bdr);
+  background:var(--s2);
+  transform:translateY(-6px);
+  box-shadow:0 30px 60px rgba(0,0,0,0.5),0 0 40px rgba(0,255,231,0.04),inset 0 1px 0 rgba(0,255,231,0.06);
+}
+/* Number watermark */
+.cap-card .c-num{
+  position:absolute;top:1rem;right:1.5rem;
+  font-family:var(--fo);font-size:5rem;font-weight:900;
+  color:rgba(0,255,231,0.04);line-height:1;
+  transition:color 0.3s;
+}
+.cap-card:hover .c-num{color:rgba(0,255,231,0.08);}
+.cap-ico{font-size:2.8rem;display:block;margin-bottom:1.2rem;}
+.cap-tit{
+  font-family:var(--fo);font-size:1rem;font-weight:700;
+  color:var(--txt);margin-bottom:1rem;letter-spacing:0.05em;
+}
+.cap-desc{font-size:0.88rem;color:var(--txt2);line-height:1.8;margin-bottom:1.5rem;}
+.cap-tags{display:flex;flex-wrap:wrap;gap:0.4rem;}
+.ctag{
+  font-family:var(--fm);font-size:0.58rem;letter-spacing:0.1em;
+  padding:0.25rem 0.7rem;
+  border:1px solid rgba(0,255,231,0.15);color:var(--txt2);
+  transition:all 0.2s;
+}
+.ctag:hover{border-color:var(--cyan);color:var(--cyan);}
+
+/* ════════════════════════════════════════════
+   BLOCKCHAIN SECTION
+════════════════════════════════════════════ */
+.chain-sect{background:var(--bg);}
+.chain-head{
+  display:grid;grid-template-columns:1fr 1fr;gap:4rem;align-items:start;margin-bottom:4rem;
+}
+.chain-grid{
+  display:grid;grid-template-columns:repeat(5,1fr);gap:1rem;margin-bottom:2.5rem;
+}
+.chain-card{
+  border:1px solid var(--bdr2);background:var(--s1);
+  padding:2rem 1rem;text-align:center;
+  transition:all 0.35s;cursor:none;position:relative;overflow:hidden;
+}
+.chain-card::before{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:2px;
+  background:var(--cyan);transform:scaleX(0);transform-origin:center;transition:transform 0.3s;
+}
+.chain-card:hover::before{transform:scaleX(1);}
+.chain-card:hover{
+  border-color:var(--bdr);background:var(--s2);transform:translateY(-4px);
+  box-shadow:0 0 30px rgba(0,255,231,0.08);
+}
+.chain-sym{
+  font-family:var(--fo);font-size:1.4rem;font-weight:900;
+  color:var(--cyan);display:block;margin-bottom:0.4rem;
+  text-shadow:0 0 20px rgba(0,255,231,0.4);
+}
+.chain-nm{font-family:var(--fm);font-size:0.55rem;color:var(--txt2);letter-spacing:0.15em;}
+.cap-bullets{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:0.8rem;
+}
+.cb{
+  display:flex;align-items:center;gap:0.6rem;
+  font-size:0.83rem;color:var(--txt2);
+  padding:0.7rem 0.9rem;
+  background:var(--s1);border:1px solid var(--bdr2);
+  transition:all 0.2s;
+}
+.cb:hover{border-color:var(--bdr);color:var(--txt);}
+.cb::before{content:'◈';color:var(--cyan);font-size:0.65rem;flex-shrink:0;}
+
+/* ════════════════════════════════════════════
+   GLOBAL PRESENCE
+════════════════════════════════════════════ */
+.pres-sect{background:var(--bg2);}
+.pres-grid{display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:start;}
+.mkt-tbl{width:100%;border-collapse:collapse;font-size:0.87rem;}
+.mkt-tbl thead th{
+  font-family:var(--fm);font-size:0.58rem;letter-spacing:0.25em;color:var(--cyan);
+  text-align:left;padding:0.8rem 1rem;border-bottom:1px solid var(--bdr);text-transform:uppercase;
+}
+.mkt-tbl tbody tr{border-bottom:1px solid var(--bdr2);transition:background 0.2s;}
+.mkt-tbl tbody tr:hover{background:rgba(0,255,231,0.02);}
+.mkt-tbl td{padding:0.9rem 1rem;color:var(--txt2);}
+.mkt-tbl td:first-child{color:var(--txt);font-weight:500;}
+.ev-list{display:flex;flex-direction:column;gap:0.7rem;}
+.ev-item{
+  display:flex;align-items:center;gap:1rem;
+  padding:1.2rem 1.5rem;
+  background:var(--s1);border:1px solid var(--bdr2);
+  transition:all 0.3s;cursor:none;
+}
+.ev-item:hover{border-color:var(--bdr);transform:translateX(5px);}
+.ev-dot{width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan);flex-shrink:0;}
+.ev-n{font-size:0.9rem;color:var(--txt);font-weight:600;}
+.ev-l{font-family:var(--fm);font-size:0.6rem;color:var(--txt2);letter-spacing:0.1em;margin-top:0.2rem;}
+
+/* ════════════════════════════════════════════
+   INSTITUTIONAL
+════════════════════════════════════════════ */
+.inst-sect{background:var(--bg);}
+.inst-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;margin-top:3rem;}
+.inst-card{
+  background:var(--s1);border:1px solid var(--bdr2);
+  padding:2.5rem 2rem;position:relative;overflow:hidden;
+  transition:all 0.4s;cursor:none;
+}
+.inst-card::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(0,255,231,0.04) 0%,transparent 60%);
+  opacity:0;transition:opacity 0.3s;
+}
+.inst-card:hover::before{opacity:1;}
+.inst-card:hover{border-color:var(--bdr);transform:translateY(-5px);box-shadow:0 20px 40px rgba(0,0,0,0.4);}
+.inst-role{font-family:var(--fm);font-size:0.58rem;color:var(--magenta);letter-spacing:0.2em;margin-bottom:1rem;text-shadow:0 0 10px var(--mag-g);}
+.inst-org{font-family:var(--fo);font-size:0.88rem;font-weight:700;color:var(--txt);margin-bottom:0.8rem;line-height:1.5;}
+.inst-parent{font-size:0.8rem;color:var(--txt2);display:flex;align-items:center;gap:0.4rem;}
+.inst-parent::before{content:'→';color:var(--cyan);}
+.inst-number{
+  position:absolute;bottom:1rem;right:1.5rem;
+  font-family:var(--fo);font-size:4rem;font-weight:900;
+  color:rgba(0,255,231,0.04);line-height:1;
+}
+
+/* ════════════════════════════════════════════
+   PHILOSOPHY
+════════════════════════════════════════════ */
+.phil-sect{background:var(--bg2);}
+.phil-grid{display:grid;grid-template-columns:1fr 1.1fr;gap:5rem;align-items:start;}
+.philo-item{
+  border-left:1px solid var(--bdr2);padding-left:1.8rem;margin-bottom:2.5rem;
+  transition:all 0.3s;
+}
+.philo-item:hover{border-color:var(--cyan);}
+.philo-n{font-family:var(--fm);font-size:0.6rem;color:var(--cyan);letter-spacing:0.2em;margin-bottom:0.5rem;}
+.philo-t{font-size:0.92rem;color:var(--txt2);line-height:1.85;}
+.philo-t strong{color:var(--txt);}
+.commit-list{display:flex;flex-direction:column;gap:1rem;}
+.commit-item{
+  background:var(--s1);border:1px solid var(--bdr2);
+  padding:1.5rem 1.8rem;transition:all 0.3s;cursor:none;
+  position:relative;overflow:hidden;
+}
+.commit-item::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:2px;
+  background:linear-gradient(to bottom,var(--cyan),var(--magenta));
+  transform:scaleY(0);transform-origin:top;transition:transform 0.3s;
+}
+.commit-item:hover::before{transform:scaleY(1);}
+.commit-item:hover{border-color:var(--bdr);background:var(--s2);padding-left:2.2rem;}
+.ci-head{display:flex;align-items:center;gap:0.8rem;margin-bottom:0.6rem;}
+.ci-ico{font-size:1.1rem;}
+.ci-tit{font-family:var(--fo);font-size:0.82rem;font-weight:700;color:var(--txt);letter-spacing:0.05em;}
+.ci-body{font-size:0.82rem;color:var(--txt2);line-height:1.75;padding-left:1.9rem;}
+
+/* ════════════════════════════════════════════
+   OPPORTUNITIES
+════════════════════════════════════════════ */
+.opp-sect{background:var(--bg);}
+.opp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem;}
+.opp-card{
+  background:var(--s1);border:1px solid var(--bdr2);
+  padding:2.2rem;transition:all 0.4s;
+  position:relative;overflow:hidden;cursor:none;
+}
+.opp-ghost{
+  position:absolute;top:-0.5rem;right:1rem;
+  font-family:var(--fo);font-size:6rem;font-weight:900;
+  color:rgba(0,255,231,0.03);line-height:1;pointer-events:none;
+  transition:color 0.3s;
+}
+.opp-card:hover .opp-ghost{color:rgba(0,255,231,0.07);}
+.opp-card:hover{
+  border-color:var(--bdr);background:var(--s2);
+  transform:translateY(-5px);
+  box-shadow:0 20px 50px rgba(0,0,0,0.4);
+}
+.opp-tit{font-family:var(--fo);font-size:0.88rem;font-weight:700;color:var(--cyan);margin-bottom:0.8rem;letter-spacing:0.03em;}
+.opp-desc{font-size:0.83rem;color:var(--txt2);line-height:1.8;}
+
+/* ════════════════════════════════════════════
+   DIFFERENTIATORS
+════════════════════════════════════════════ */
+.diff-sect{background:var(--bg2);}
+.diff-list{display:flex;flex-direction:column;gap:1px;}
+.diff-item{
+  display:grid;grid-template-columns:5rem 1fr;gap:2rem;align-items:start;
+  padding:2rem 2.5rem;background:var(--s1);
+  border:1px solid var(--bdr2);margin-bottom:1rem;
+  transition:all 0.35s;cursor:none;
+}
+.diff-item:hover{border-color:var(--bdr);background:var(--s2);transform:translateX(8px);}
+.diff-n{
+  font-family:var(--fo);font-size:2.5rem;font-weight:900;
+  color:rgba(0,255,231,0.15);line-height:1;transition:all 0.3s;
+}
+.diff-item:hover .diff-n{color:var(--cyan);text-shadow:0 0 20px rgba(0,255,231,0.5);}
+.diff-tit{font-family:var(--fo);font-size:0.9rem;font-weight:700;color:var(--txt);margin-bottom:0.5rem;letter-spacing:0.04em;}
+.diff-txt{font-size:0.86rem;color:var(--txt2);line-height:1.8;}
+
+/* ════════════════════════════════════════════
+   CLOSING
+════════════════════════════════════════════ */
+.closing-sect{
+  background:var(--bg);padding:9rem 0;
+  text-align:center;position:relative;overflow:hidden;
+}
+.closing-sect::before{
+  content:'';position:absolute;inset:0;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 0%,rgba(0,255,231,0.07) 0%,transparent 70%),
+    radial-gradient(ellipse 40% 40% at 50% 100%,rgba(255,0,170,0.05) 0%,transparent 70%);
+  pointer-events:none;
+}
+.closing-label{font-family:var(--fm);font-size:0.65rem;color:var(--magenta);letter-spacing:0.4em;margin-bottom:2.5rem;text-shadow:0 0 10px var(--mag-g);}
+.closing-tit{
+  font-family:var(--fo);
+  font-size:clamp(2.5rem,6.5vw,5.5rem);font-weight:900;
+  line-height:1.05;letter-spacing:-0.01em;
+  max-width:900px;margin:0 auto 2.5rem;
+}
+.closing-tit em{
+  font-style:normal;color:var(--cyan);
+  text-shadow:0 0 40px rgba(0,255,231,0.5),0 0 80px rgba(0,255,231,0.2);
+}
+.closing-body{
+  font-size:1rem;color:var(--txt2);max-width:600px;
+  margin:0 auto 3rem;line-height:1.9;
+}
+.closing-qbox{
+  display:inline-block;
+  border:1px solid var(--bdr);background:rgba(0,255,231,0.03);
+  padding:2rem 3rem;max-width:550px;
+  font-family:var(--fm);font-size:0.85rem;color:var(--txt2);
+  font-style:italic;line-height:1.8;margin:0 auto 2.5rem;
+}
+.closing-qbox cite{
+  display:block;margin-top:0.7rem;font-style:normal;
+  color:var(--cyan);font-size:0.7rem;letter-spacing:0.15em;
+}
+.final-line{
+  font-family:var(--fm);font-size:0.82rem;color:var(--txt2);letter-spacing:0.12em;
+}
+.final-line span{color:var(--cyan);}
+
+/* ════════════════════════════════════════════
+   CONTACT BAR
+════════════════════════════════════════════ */
+.contact-bar{
+  background:var(--s1);border-top:1px solid var(--bdr);
+  padding:4rem 0;
+}
+.contact-inner{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:2rem;flex-wrap:wrap;
+}
+.clogo{
+  font-family:var(--fo);font-size:2rem;font-weight:900;
+  color:var(--cyan);letter-spacing:0.1em;display:block;
+  text-shadow:0 0 30px rgba(0,255,231,0.4);
+}
+.cslogan{font-family:var(--fm);font-size:0.65rem;color:var(--txt2);letter-spacing:0.2em;}
+.cdetails{display:flex;gap:3rem;}
+.cdl{font-family:var(--fm);font-size:0.58rem;color:var(--txt3);letter-spacing:0.2em;text-transform:uppercase;margin-bottom:0.3rem;}
+.cdv{font-size:0.9rem;color:var(--txt);}
+.cdisclaimer{font-size:0.8rem;color:var(--txt2);max-width:280px;line-height:1.6;}
+
+footer{
+  background:var(--bg);padding:1.5rem 4rem;
+  border-top:1px solid var(--bdr2);
+  display:flex;justify-content:space-between;align-items:center;
+  font-family:var(--fm);font-size:0.6rem;color:var(--txt3);letter-spacing:0.1em;
+}
+footer span:last-child{color:var(--cyan);}
+
+/* ════════════════════════════════════════════
+   KEYFRAMES
+════════════════════════════════════════════ */
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(20px);}
+  to{opacity:1;transform:translateY(0);}
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+/* ════════════════════════════════════════════
+   SCROLLBAR
+════════════════════════════════════════════ */
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:linear-gradient(var(--cyan),var(--magenta));border-radius:2px}
+
+/* ════════════════════════════════════════════
+   RESPONSIVE
+════════════════════════════════════════════ */
+@media(max-width:900px){
+  nav{padding:1rem 1.5rem;}
+  .nav-links,.nav-status{display:none;}
+  .container{padding:0 1.5rem;}
+  .hero{padding:6rem 2rem 4rem;}
+  .about-grid,.pres-grid,.phil-grid,.chain-head{grid-template-columns:1fr;gap:3rem;}
+  .cap-grid,.inst-grid,.opp-grid{grid-template-columns:1fr;}
+  .chain-grid{grid-template-columns:repeat(3,1fr);}
+  .cap-bullets{grid-template-columns:1fr 1fr;}
+  .diff-item{grid-template-columns:3rem 1fr;}
+  .contact-inner{flex-direction:column;}
+  footer{flex-direction:column;gap:0.5rem;text-align:center;}
+}
+</style>
+</head>
+<body>
+
+<!-- CUSTOM CURSOR -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- LOADING SCREEN -->
+<div id="loader">
+  <div class="loader-logo">MSCI LABS</div>
+  <div style="font-family:var(--fm);font-size:0.62rem;color:var(--txt2);letter-spacing:0.3em;margin-bottom:0.5rem" id="loader-status">INITIALIZING SYSTEM...</div>
+  <div class="loader-bar-wrap"><div class="loader-bar" id="loader-bar"></div></div>
+  <div class="loader-text" id="loader-pct">0%</div>
+</div>
+
+<!-- SCROLL PROGRESS -->
+<div id="scroll-progress"></div>
+
+<!-- CANVAS LAYERS -->
+<canvas id="c-matrix"></canvas>
+<canvas id="c-particles"></canvas>
+<div class="scanlines"></div>
+<div class="vignette"></div>
+
+<div class="wrapper">
+
+<!-- NAV -->
+<nav>
+  <a class="nav-logo" href="#">MSCI<span class="dot">.</span>LABS</a>
+  <div class="nav-links">
+    <a href="#about">GIỚI THIỆU</a>
+    <a href="#capabilities">NĂNG LỰC</a>
+    <a href="#presence">THỊ TRƯỜNG</a>
+    <a href="#institutional">VỊ THẾ</a>
+    <a href="#contact">LIÊN HỆ</a>
+  </div>
+  <div class="nav-status">SYSTEM ONLINE 2026</div>
+</nav>
+
+<!-- ═══════════ HERO ═══════════ -->
+<section class="hero">
+  <div class="hex-grid"></div>
+  <div class="hero-orb"></div>
+  <div class="hero-lines"></div>
+
+  <div class="hero-content">
+    <div class="terminal-header" id="terminal-text">HO_SO_NANG_LUC &amp; TAM_NHIN.EXE<span class="blink-cursor">_</span></div>
+    <div class="hero-tagline">GAME · BLOCKCHAIN · ARTIFICIAL INTELLIGENCE</div>
+    <h1 class="hero-title">
+      <span class="t1">MSCI</span>
+      <span class="t2">LABS</span>
+    </h1>
+    <div class="hero-sub">CAPABILITY STATEMENT — VIETNAM TECHNOLOGY COMPANY — EST. 2022</div>
+
+    <div class="hero-quote-box">
+      <div class="corner corner-tl"></div>
+      <div class="corner corner-tr"></div>
+      <div class="corner corner-bl"></div>
+      <div class="corner corner-br"></div>
+      <p>"Trong một thế giới mà ai cũng có thể viết code, lợi thế cạnh tranh thuộc về những người biết chọn viết cái gì — cho ai — và để giải quyết vấn đề gì."</p>
+    </div>
+
+    <div class="hero-badge-row">
+      <span class="hbadge">THÀNH LẬP 2022</span>
+      <span class="hbadge">QUỐC TẾ TỪ 2024</span>
+      <span class="hbadge">AVALANCHE · TON · SUI</span>
+      <span class="hbadge">AI-NATIVE 2025</span>
+      <span class="hbadge">3 HIỆP HỘI QUỐC GIA</span>
+      <span class="hbadge">BỘ TÀI CHÍNH · BỘ KH&CN</span>
+    </div>
+  </div>
+
+  <div class="scroll-indicator">
+    <span>SCROLL</span>
+    <div class="scroll-chevrons">
+      <i></i><i></i><i></i>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ ABOUT ═══════════ -->
+<section class="about-sect" id="about">
+  <div class="container">
+    <div class="about-grid">
+      <div class="about-text rv">
+        <div class="sec-tag">// 01 — MSCI LABS LÀ AI?</div>
+        <h2 class="sec-title">Đối tác công nghệ<br/>chiến lược</h2>
+        <div class="sec-rule"></div>
+        <p class="lead"><strong>MSCI Labs</strong> là công ty công nghệ Việt Nam hoạt động tại giao điểm của ba lĩnh vực đang định hình lại nền kinh tế số toàn cầu: <strong>Game, Blockchain</strong> và <strong>Trí tuệ Nhân tạo</strong>.</p>
+        <p>Khởi nguồn từ Con Đường Hữu Cơ năm 2022, chúng tôi đã đi qua hành trình bốn năm từ phòng lab đến <strong>thị trường quốc tế</strong> — phục vụ khách hàng tại Singapore, Thái Lan, Ấn Độ; hợp tác trực tiếp với foundation Avalanche, TON, SUI.</p>
+        <p>Chúng tôi không phải software house thuần outsourcing. Chúng tôi là một <strong>đối tác công nghệ chiến lược</strong> — kết hợp tay nghề lập trình đẳng cấp quốc tế với chi phí cạnh tranh Việt Nam và một tư duy sản phẩm thực thụ.</p>
+
+        <div class="hi-list">
+          <div class="hi-item rv"><span class="hi-ico">🌐</span><div class="hi-t"><strong>Hiện diện quốc tế từ 2024</strong><span>Singapore, Thái Lan, Ấn Độ, Dubai — thực chiến với tiền và timeline thật</span></div></div>
+          <div class="hi-item rv" style="transition-delay:.1s"><span class="hi-ico">⚡</span><div class="hi-t"><strong>AI-Native từ 2025</strong><span>Workflow nhanh hơn 50% — AI tích hợp trong DNA, không phải bolt-on</span></div></div>
+          <div class="hi-item rv" style="transition-delay:.2s"><span class="hi-ico">🏛️</span><div class="hi-t"><strong>Vị thế thể chế 2026</strong><span>Trưởng Ban Công nghệ tại 3 hiệp hội cấp quốc gia</span></div></div>
+        </div>
+      </div>
+
+      <div class="rv" style="transition-delay:.15s">
+        <div class="stats-panel">
+          <div class="stat-rows">
+            <div class="stat-cell"><span class="stat-n" data-t="4">0</span><span class="stat-l">NĂM KINH NGHIỆM</span></div>
+            <div class="stat-cell"><span class="stat-n" data-t="3">0</span><span class="stat-l">THỊ TRƯỜNG QUỐC TẾ</span></div>
+            <div class="stat-cell"><span class="stat-n" data-t="5">0</span><span class="stat-l">BLOCKCHAIN PLATFORMS</span></div>
+            <div class="stat-cell"><span class="stat-n" data-t="3">0</span><span class="stat-l">HIỆP HỘI QUỐC GIA</span></div>
+          </div>
+        </div>
+
+        <div style="margin-top:1.5rem;padding:2rem;background:var(--s1);border:1px solid var(--bdr2)">
+          <div style="font-family:var(--fm);font-size:0.6rem;color:var(--cyan);letter-spacing:0.25em;margin-bottom:1rem">[ ECOSYSTEM NODE ]</div>
+          <p style="font-size:0.88rem;color:var(--txt2);line-height:1.8">Cánh tay công nghệ của <strong style="color:var(--txt)">Con Đường Hữu Cơ</strong> — cộng đồng <strong style="color:var(--cyan)">20.000+</strong> thành viên, lộ trình <strong style="color:var(--cyan)">1.000.000</strong> thành viên 2030 và niêm yết HOSE. Sản phẩm thử nghiệm thực tế ở quy mô lớn.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ TIMELINE ═══════════ -->
+<section class="timeline-sect" id="timeline">
+  <div class="container">
+    <div class="sec-tag rv">// 02 — HÀNH TRÌNH PHÁT TRIỂN</div>
+    <h2 class="sec-title rv">Từ phòng lab<br/>đến thể chế quốc gia</h2>
+    <div class="sec-rule rv"></div>
+
+    <div class="tl-wrap">
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-year">2022 — GENESIS</div>
+        <div class="tl-head">Phòng Thí Nghiệm Khởi Đầu</div>
+        <div class="tl-body">MSCI Labs thành lập như <strong>nhóm R&D game</strong> thuộc Con Đường Hữu Cơ. Định hướng rõ: không học để biết, mà học để làm chủ. Tập trung Unity và Unreal Engine — hai nền tảng hàng đầu thế giới.</div>
+        <div class="tl-pills"><span class="pill">Unity Engine</span><span class="pill">Unreal Engine</span><span class="pill">R&D Phase</span></div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-year">2023 — FIRST PRODUCT</div>
+        <div class="tl-head">Sản Phẩm Thương Mại Đầu Tiên</div>
+        <div class="tl-body">Ra mắt các sản phẩm thương mại đầu tiên. Hoàn thành nhiều dự án <strong>Card Game, Casual Game</strong> — môi trường lý tưởng rèn năng lực thực thi về tốc độ ra sản phẩm và UX.</div>
+        <div class="tl-pills"><span class="pill">Card Game</span><span class="pill">Casual Game</span><span class="pill">Commercial Launch</span></div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-year">2024 — INTERNATIONAL EXPANSION</div>
+        <div class="tl-head">Bước Ra Thị Trường Quốc Tế</div>
+        <div class="tl-body">Năm bản lề. Outsource Game Blockchain cho khách hàng tại <strong>Singapore, Thái Lan, Ấn Độ</strong>. Làm chủ dApp trên 5+ chain. Thiết lập quan hệ trực tiếp với foundation Avalanche, TON, SUI — đồng tổ chức sự kiện kỹ thuật.</div>
+        <div class="tl-pills"><span class="pill hot">Token2049 Singapore</span><span class="pill hot">Token2049 Dubai</span><span class="pill hot">Devcon Thailand</span><span class="pill hot">Thailand Blockchain Week</span><span class="pill hot">India Blockchain Week</span></div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-year">2025 — AI-NATIVE ERA</div>
+        <div class="tl-head">Kỷ Nguyên AI-Native</div>
+        <div class="tl-body">Khi cả thế giới còn tranh luận, MSCI Labs hành động: <strong>xây lại toàn bộ workflow quanh AI</strong>. Kết quả: nhanh hơn 50%. Ra mắt định hướng chuyển đổi số DN Việt Nam và outsourcing marketplace minh bạch.</div>
+        <div class="tl-pills"><span class="pill">Techfest Việt Nam</span><span class="pill">Main Stage Pitch</span><span class="pill">50% Faster</span><span class="pill">AI-Augmented Workflow</span></div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-dot" style="border-color:var(--green);box-shadow:0 0 0 4px rgba(57,255,130,0.1),0 0 20px rgba(57,255,130,0.4)"></div>
+        <div class="tl-year" style="color:var(--green)">2026 — INSTITUTIONAL ROLE</div>
+        <div class="tl-head">Bước Vào Vai Trò Thể Chế</div>
+        <div class="tl-body">MSCI Labs trở thành <strong>Phó CT Thường trực kiêm Trưởng Ban Công nghệ</strong> tại các hiệp hội cấp quốc gia. Làm việc trực tiếp với Bộ Tài chính, Bộ KH&CN trong các chương trình phát triển nền tảng số quốc gia.</div>
+        <div class="tl-pills"><span class="pill go">VAPEC</span><span class="pill go">QSAC</span><span class="pill go">VCIDA</span><span class="pill go">Bộ Tài Chính</span><span class="pill go">Bộ KH&CN</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ CAPABILITIES ═══════════ -->
+<section class="cap-sect" id="capabilities">
+  <div class="container">
+    <div class="sec-tag rv">// 03 — NĂNG LỰC CỐT LÕI</div>
+    <h2 class="sec-title rv">Chúng tôi<br/>làm gì tốt nhất</h2>
+    <div class="sec-rule rv"></div>
+
+    <div class="cap-grid">
+      <div class="cap-card"><span class="c-num">01</span>
+        <span class="cap-ico">🎮</span>
+        <div class="cap-tit">GAME DEVELOPMENT</div>
+        <div class="cap-desc">Bốn năm sản xuất game thương mại trên hai nền tảng hàng đầu thế giới. Không phải demo, không prototype — kinh nghiệm sản phẩm thực chiến với khách hàng quốc tế nghiệm thu.</div>
+        <div class="cap-tags"><span class="ctag">Unity</span><span class="ctag">Unreal Engine</span><span class="ctag">Card Game</span><span class="ctag">Casual Game</span><span class="ctag">Mini-app</span><span class="ctag">GameFi</span><span class="ctag">iOS/Android/Web</span></div>
+      </div>
+
+      <div class="cap-card" style="transition-delay:.1s"><span class="c-num">02</span>
+        <span class="cap-ico">⛓️</span>
+        <div class="cap-tit">BLOCKCHAIN & WEB3</div>
+        <div class="cap-desc">Năng lực đa chuỗi thực sự — không phải "biết một chain rồi nói biết Web3". Triển khai dApp end-to-end, từ tokenomics design đến smart contract đến frontend Web3 hoàn chỉnh.</div>
+        <div class="cap-tags"><span class="ctag">ETH</span><span class="ctag">BNB Chain</span><span class="ctag">Avalanche</span><span class="ctag">TON</span><span class="ctag">SUI</span><span class="ctag">NFT Marketplace</span><span class="ctag">DeFi</span><span class="ctag">GameFi</span></div>
+      </div>
+
+      <div class="cap-card" style="transition-delay:.2s"><span class="c-num">03</span>
+        <span class="cap-ico">🤖</span>
+        <div class="cap-tit">AI & AUTOMATION</div>
+        <div class="cap-desc">Không phải "thử ChatGPT" — tích hợp AI thành kiến trúc vận hành. AI-augmented workflow 50% faster, custom AI assistants, tự động hóa theo chiều dọc ngành cho doanh nghiệp.</div>
+        <div class="cap-tags"><span class="ctag">AI Workflow</span><span class="ctag">Process Automation</span><span class="ctag">Custom AI</span><span class="ctag">LLM Integration</span><span class="ctag">Data Pipeline</span></div>
+      </div>
+
+      <div class="cap-card" style="transition-delay:.3s"><span class="c-num">04</span>
+        <span class="cap-ico">🧠</span>
+        <div class="cap-tit">PRODUCT CONSULTING</div>
+        <div class="cap-desc">Khác biệt cốt lõi với software house thông thường. Chúng tôi thách thức yêu cầu — vì thành công thật sự không phải "làm đúng cái khách hàng yêu cầu" mà là "đạt kết quả họ thực sự cần".</div>
+        <div class="cap-tags"><span class="ctag">Product Discovery</span><span class="ctag">Tech Architecture</span><span class="ctag">Go-to-market</span><span class="ctag">Tokenomics</span><span class="ctag">Sprint Planning</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ BLOCKCHAIN ═══════════ -->
+<section class="chain-sect">
+  <div class="container">
+    <div class="chain-head">
+      <div class="rv">
+        <div class="sec-tag">// 03.2 — MULTI-CHAIN ECOSYSTEM</div>
+        <h2 class="sec-title">Multi-chain<br/><span style="color:var(--cyan)">thực sự</span></h2>
+        <div class="sec-rule"></div>
+        <p style="font-size:.93rem;color:var(--txt2);line-height:1.85">Quan hệ trực tiếp với các foundation <strong style="color:var(--txt)">Avalanche, TON, SUI</strong> — không phải tên trong slide. Đây là những đối tác đã đồng tổ chức sự kiện kỹ thuật, có kênh liên lạc trực tiếp, được tiếp cận tài liệu nội bộ và roadmap sớm.</p>
+      </div>
+      <div class="rv" style="transition-delay:.15s">
+        <div style="padding:2rem;background:var(--s1);border:1px solid var(--bdr2);font-family:var(--fm);font-size:0.8rem;line-height:1.9;color:var(--txt2)">
+          <div style="color:var(--cyan);margin-bottom:0.8rem;letter-spacing:0.2em;font-size:.62rem">[ TECHNICAL CAPABILITIES ]</div>
+          Smart Contract · Solidity · dApp E2E · NFT Marketplace · ERC-20/721/1155 · GameFi Mechanics · Ví số đa lớp · Escrow Contract · On-chain Governance · Oracle Integration · Cross-chain Bridge · Telegram Mini-app · Token Gating · DeFi Protocol
+        </div>
+      </div>
+    </div>
+
+    <div class="chain-grid rv">
+      <div class="chain-card"><span class="chain-sym">ETH</span><span class="chain-nm">ETHEREUM</span></div>
+      <div class="chain-card"><span class="chain-sym">BNB</span><span class="chain-nm">BNB CHAIN</span></div>
+      <div class="chain-card"><span class="chain-sym" style="color:#e84142">AVAX</span><span class="chain-nm">AVALANCHE</span></div>
+      <div class="chain-card"><span class="chain-sym" style="color:#0098ea">TON</span><span class="chain-nm">TON NETWORK</span></div>
+      <div class="chain-card"><span class="chain-sym" style="color:#4da2ff">SUI</span><span class="chain-nm">SUI NETWORK</span></div>
+    </div>
+
+    <div class="cap-bullets rv">
+      <div class="cb">Smart Contract / Solidity</div>
+      <div class="cb">dApp End-to-End</div>
+      <div class="cb">NFT Marketplace</div>
+      <div class="cb">GameFi Mechanics</div>
+      <div class="cb">Ví số đa lớp</div>
+      <div class="cb">Escrow Contract</div>
+      <div class="cb">On-chain Governance</div>
+      <div class="cb">Oracle Integration</div>
+      <div class="cb">Cross-chain Bridge</div>
+      <div class="cb">Telegram Mini-app</div>
+      <div class="cb">Token Gating</div>
+      <div class="cb">DeFi Protocol</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ PRESENCE ═══════════ -->
+<section class="pres-sect" id="presence">
+  <div class="container">
+    <div class="sec-tag rv">// 04 — THỊ TRƯỜNG & TRACK RECORD</div>
+    <h2 class="sec-title rv">Hiện diện<br/>toàn cầu</h2>
+    <div class="sec-rule rv"></div>
+    <div class="pres-grid">
+      <div class="rv">
+        <div style="font-family:var(--fm);font-size:.6rem;color:var(--txt3);letter-spacing:.25em;margin-bottom:1.5rem">[ GEOGRAPHIC PRESENCE ]</div>
+        <table class="mkt-tbl">
+          <thead><tr><th>Quốc gia</th><th>Loại dự án</th><th>Vai trò</th></tr></thead>
+          <tbody>
+            <tr><td>🇻🇳 Việt Nam</td><td>Game, Chuyển đổi số</td><td>Đối tác chiến lược</td></tr>
+            <tr><td>🇸🇬 Singapore</td><td>Game Blockchain</td><td>Outsourcing Partner</td></tr>
+            <tr><td>🇹🇭 Thái Lan</td><td>Game Blockchain</td><td>Outsourcing Partner</td></tr>
+            <tr><td>🇮🇳 Ấn Độ</td><td>Game Blockchain</td><td>Outsourcing Partner</td></tr>
+            <tr><td>🇦🇪 UAE/Dubai</td><td>Strategic Network</td><td>Đối tác chiến lược</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="rv" style="transition-delay:.15s">
+        <div style="font-family:var(--fm);font-size:.6rem;color:var(--txt3);letter-spacing:.25em;margin-bottom:1.5rem">[ INTERNATIONAL EVENTS ]</div>
+        <div class="ev-list">
+          <div class="ev-item"><div class="ev-dot"></div><div><div class="ev-n">Token2049 Singapore</div><div class="ev-l">SINGAPORE · Web3 lớn nhất châu Á</div></div></div>
+          <div class="ev-item"><div class="ev-dot"></div><div><div class="ev-n">Token2049 Dubai</div><div class="ev-l">UAE · Web3 hàng đầu Trung Đông</div></div></div>
+          <div class="ev-item"><div class="ev-dot"></div><div><div class="ev-n">Devcon</div><div class="ev-l">THAILAND · Ethereum Developer Conf</div></div></div>
+          <div class="ev-item"><div class="ev-dot"></div><div><div class="ev-n">Thailand Blockchain Week</div><div class="ev-l">BANGKOK · Top Blockchain Event ĐNA</div></div></div>
+          <div class="ev-item"><div class="ev-dot"></div><div><div class="ev-n">India Blockchain Week</div><div class="ev-l">BANGALORE · Web3 lớn nhất Nam Á</div></div></div>
+          <div class="ev-item"><div class="ev-dot" style="background:var(--green);box-shadow:0 0 8px var(--green)"></div><div><div class="ev-n">Techfest Việt Nam</div><div class="ev-l">VIỆT NAM · Main Stage Pitching</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ INSTITUTIONAL ═══════════ -->
+<section class="inst-sect" id="institutional">
+  <div class="container">
+    <div class="sec-tag rv">// 05 — VỊ THẾ THỂ CHẾ 2026</div>
+    <h2 class="sec-title rv">Được Nhà nước<br/>tin tưởng trao giao</h2>
+    <div class="sec-rule rv"></div>
+    <div class="inst-grid">
+      <div class="inst-card rv"><span class="inst-number">01</span>
+        <div class="inst-role">PHÓ CT THƯỜNG TRỰC · TRƯỞNG BAN CÔNG NGHỆ</div>
+        <div class="inst-org">Hiệp hội Phát triển Doanh nghiệp Tư nhân và Kinh tế Tập thể Việt Nam</div>
+        <div class="inst-parent">VAPEC — Bộ Tài chính</div>
+      </div>
+      <div class="inst-card rv" style="transition-delay:.1s"><span class="inst-number">02</span>
+        <div class="inst-role">TRƯỞNG BAN CÔNG NGHỆ</div>
+        <div class="inst-org">Trung tâm Công nghệ Chống hàng giả</div>
+        <div class="inst-parent">QSAC — Hiệp hội VATAP</div>
+      </div>
+      <div class="inst-card rv" style="transition-delay:.2s"><span class="inst-number">03</span>
+        <div class="inst-role">TRƯỞNG BAN CÔNG NGHỆ</div>
+        <div class="inst-org">Hiệp hội Công nghiệp Văn hóa Việt Nam</div>
+        <div class="inst-parent">VCIDA — Công nghiệp văn hóa số</div>
+      </div>
+    </div>
+    <div style="margin-top:2rem;padding:2rem 2.5rem;background:var(--s1);border:1px solid var(--bdr);display:flex;align-items:flex-start;gap:1.5rem" class="rv">
+      <span style="font-size:1.5rem;flex-shrink:0">⚡</span>
+      <p style="font-size:.9rem;color:var(--txt2);line-height:1.85">Làm việc trực tiếp với lãnh đạo <strong style="color:var(--txt)">Bộ Tài chính</strong> và <strong style="color:var(--txt)">Bộ Khoa học & Công nghệ</strong> trong các chương trình nghiên cứu phát triển dự án trò chơi điện tử mang định hướng quốc gia, nền tảng công nghệ hỗ trợ thành viên hiệp hội và sáng kiến chuyển đổi số khu vực doanh nghiệp.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ PHILOSOPHY ═══════════ -->
+<section class="phil-sect">
+  <div class="container">
+    <div class="sec-tag rv">// 06 — TRIẾT LÝ & CAM KẾT</div>
+    <h2 class="sec-title rv">Vận hành như<br/>thế nào</h2>
+    <div class="sec-rule rv"></div>
+    <div class="phil-grid">
+      <div class="rv">
+        <div style="font-family:var(--fm);font-size:.6rem;color:var(--txt3);letter-spacing:.3em;margin-bottom:2rem">[ OPERATING PHILOSOPHY ]</div>
+        <div class="philo-item">
+          <div class="philo-n">PRINCIPLE 01</div>
+          <div class="philo-t"><strong>Chuyển đổi số không phải là gắn thêm phần mềm vào quy trình cũ</strong> — đó là viết lại quy trình quanh khả năng mới.</div>
+        </div>
+        <div class="philo-item">
+          <div class="philo-n">PRINCIPLE 02</div>
+          <div class="philo-t"><strong>Outsource đúng nghĩa là thuê năng lực chuyên môn</strong> để giải quyết bài toán cụ thể, trong khung thời gian cụ thể, với giá đã thỏa thuận minh bạch.</div>
+        </div>
+        <div class="philo-item">
+          <div class="philo-n">PRINCIPLE 03</div>
+          <div class="philo-t"><strong>AI không thay thế con người — AI khuếch đại con người.</strong> Mỗi người trong đội ngũ làm được công việc của một nhóm cũ.</div>
+        </div>
+        <div style="margin-top:2rem;padding:2rem;background:var(--s1);border:1px solid var(--bdr2)">
+          <div style="font-family:var(--fm);font-size:.6rem;color:var(--cyan);letter-spacing:.2em;margin-bottom:1rem">[ VISION 2030 ]</div>
+          <p style="font-size:.9rem;color:var(--txt2);line-height:1.85">Trở thành <strong style="color:var(--txt)">đối tác công nghệ Đông Nam Á</strong> được lựa chọn hàng đầu cho Game, Blockchain, AI — và là một trong những công ty công nghệ Việt Nam đầu tiên có brand recognition độc lập tại Singapore, Bangkok, Dubai, Bangalore.</p>
+        </div>
+      </div>
+      <div class="rv" style="transition-delay:.15s">
+        <div style="font-family:var(--fm);font-size:.6rem;color:var(--txt3);letter-spacing:.3em;margin-bottom:2rem">[ CLIENT COMMITMENTS ]</div>
+        <div class="commit-list">
+          <div class="commit-item"><div class="ci-head"><span class="ci-ico">🎯</span><span class="ci-tit">CHẤT LƯỢNG QUỐC TẾ</span></div><div class="ci-body">Tiêu chuẩn được khách hàng Singapore, Thái Lan, Ấn Độ nghiệm thu — không phải chuẩn nội bộ tự đặt.</div></div>
+          <div class="commit-item"><div class="ci-head"><span class="ci-ico">⏱️</span><span class="ci-tit">ĐÚNG LỊCH ĐÃ HỨA</span></div><div class="ci-body">AI-workflow giao hàng nhanh hơn 50%. Bộ đệm thời gian được tích hợp ngay trong kiến trúc quy trình.</div></div>
+          <div class="commit-item"><div class="ci-head"><span class="ci-ico">💰</span><span class="ci-tit">KHÔNG CHI PHÍ ẨN</span></div><div class="ci-body">Chi phí công khai từ đầu, khóa cứng. Mọi thay đổi qua change request được đồng thuận trước.</div></div>
+          <div class="commit-item"><div class="ci-head"><span class="ci-ico">🔐</span><span class="ci-tit">TOÀN BỘ IP THUỘC KHÁCH HÀNG</span></div><div class="ci-body">Mã nguồn, kiến trúc, thiết kế, tài liệu — chuyển giao đầy đủ. Không lock-in, không vendor dependency.</div></div>
+          <div class="commit-item"><div class="ci-head"><span class="ci-ico">🤝</span><span class="ci-tit">ĐỒNG HÀNH DÀI HẠN</span></div><div class="ci-body">Ký hợp đồng không phải điểm cuối — đó là điểm bắt đầu. Đối tác hiểu bạn từ năm thứ ba luôn quý hơn nhà cung cấp gặp lần đầu.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ OPPORTUNITIES ═══════════ -->
+<section class="opp-sect">
+  <div class="container">
+    <div class="sec-tag rv">// 07 — CƠ HỘI HỢP TÁC</div>
+    <h2 class="sec-title rv">Mở cửa<br/>cho ai?</h2>
+    <div class="sec-rule rv"></div>
+    <div class="opp-grid">
+      <div class="opp-card rv"><span class="opp-ghost">01</span><div class="opp-tit">CHUYỂN ĐỔI SỐ DN</div><div class="opp-desc">DN vừa và lớn muốn vượt "có website là xong" — bước vào kỷ nguyên dữ liệu, tự động hóa, AI operations.</div></div>
+      <div class="opp-card rv" style="transition-delay:.08s"><span class="opp-ghost">02</span><div class="opp-tit">GAME & GAMEFI</div><div class="opp-desc">Studio cần partner Blockchain, Mini-app, hoặc đội Unity/Unreal có kinh nghiệm thương mại quốc tế thực chiến.</div></div>
+      <div class="opp-card rv" style="transition-delay:.16s"><span class="opp-ghost">03</span><div class="opp-tit">DỰ ÁN WEB3</div><div class="opp-desc">Founder Web3 cần đội kỹ thuật multi-chain thực sự, có quan hệ foundation, đồng thiết kế tokenomics — không copy paste.</div></div>
+      <div class="opp-card rv" style="transition-delay:.04s"><span class="opp-ghost">04</span><div class="opp-tit">ĐỐI TÁC ASEAN</div><div class="opp-desc">Công ty quốc tế tìm đầu cầu chất lượng Việt Nam — chi phí cạnh tranh, chuẩn quốc tế, quy trình minh bạch.</div></div>
+      <div class="opp-card rv" style="transition-delay:.12s"><span class="opp-ghost">05</span><div class="opp-tit">CƠ QUAN NHÀ NƯỚC</div><div class="opp-desc">Đơn vị cần partner kỹ thuật cho nền tảng quốc gia, chống hàng giả, công nghiệp văn hóa số, trò chơi định hướng quốc gia.</div></div>
+      <div class="opp-card rv" style="transition-delay:.2s;border-color:rgba(0,255,231,0.15)"><span class="opp-ghost" style="color:rgba(0,255,231,0.08)">∞</span><div class="opp-tit" style="color:var(--green)">HỆ SINH THÁI CDHC</div><div class="opp-desc">Cánh tay công nghệ của cộng đồng 20.000+ thành viên — sản phẩm thử nghiệm thực tế ở quy mô lớn, lộ trình HOSE 2030.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ DIFFERENTIATORS ═══════════ -->
+<section class="diff-sect">
+  <div class="container">
+    <div class="sec-tag rv">// 08 — TẠI SAO MSCI LABS?</div>
+    <h2 class="sec-title rv">5 điểm khác biệt<br/>không thể copy</h2>
+    <div class="sec-rule rv"></div>
+    <div class="diff-list">
+      <div class="diff-item rv"><div class="diff-n">01</div><div><div class="diff-tit">NĂNG LỰC ĐA CHUỖI ĐÃ KIỂM CHỨNG QUỐC TẾ</div><div class="diff-txt">Không phải "học Solidity rồi". Là đã làm dApp thực tế trên 5+ chain, cho khách hàng tại 3+ quốc gia, với tiền và timeline thật — không phải hackathon project.</div></div></div>
+      <div class="diff-item rv" style="transition-delay:.08s"><div class="diff-n">02</div><div><div class="diff-tit">QUAN HỆ TRỰC TIẾP VỚI FOUNDATION WEB3 HÀNG ĐẦU</div><div class="diff-txt">Avalanche, TON, SUI — kênh liên lạc trực tiếp, đã đồng tổ chức sự kiện kỹ thuật, tiếp cận roadmap sớm. Không phải mạng lưới ảo.</div></div></div>
+      <div class="diff-item rv" style="transition-delay:.15s"><div class="diff-n">03</div><div><div class="diff-tit">AI-NATIVE TỪ TRONG DNA, KHÔNG PHẢI BOLT-ON</div><div class="diff-txt">Quy trình được tái thiết kế quanh AI từ 2025 — không phải 2026 mới nghĩ đến. Lợi thế cạnh tranh không thể copy trong ngắn hạn.</div></div></div>
+      <div class="diff-item rv" style="transition-delay:.22s"><div class="diff-n">04</div><div><div class="diff-tit">HẬU THUẪN THỂ CHẾ CẤP QUỐC GIA</div><div class="diff-txt">Lãnh đạo công nghệ tại 3 hiệp hội quốc gia — mạng lưới quan hệ, kênh tiếp cận chính sách và độ tin cậy mà ít software house Việt Nam đồng cấp có được.</div></div></div>
+      <div class="diff-item rv" style="transition-delay:.29s"><div class="diff-n">05</div><div><div class="diff-tit">SẢN PHẨM THỬ NGHIỆM THỰC TẾ Ở QUY MÔ LỚN</div><div class="diff-txt">Cánh tay công nghệ của Con Đường Hữu Cơ — cộng đồng 20.000+ thành viên thực. Phần lớn software house chỉ có thể mơ đến điều này.</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ CLOSING ═══════════ -->
+<section class="closing-sect">
+  <div class="container" style="position:relative">
+    <div class="closing-label rv">// LỜI KẾT — MSCI LABS 2026</div>
+    <h2 class="closing-tit rv">Chúng tôi không<br/>chờ <em>tương lai</em> đến.<br/>Chúng tôi đang xây nó.</h2>
+    <p class="closing-body rv">MSCI Labs không bán giờ công — chúng tôi bán <strong>năng lực kiến tạo</strong>. Phản biện bài toán, đề xuất giải pháp, đồng thiết kế sản phẩm. Và sau khi giao hàng — chúng tôi vẫn ở lại đồng hành.</p>
+    <div class="closing-qbox rv">
+      "The best way to predict the future is to invent it."
+      <cite>— Alan Kay</cite>
+    </div>
+    <p class="final-line rv">Đang tìm những <span>đối tác cùng tầm nhìn</span> cùng đi xa hơn.</p>
+  </div>
+</section>
+
+<!-- ═══════════ CONTACT ═══════════ -->
+<div class="contact-bar" id="contact">
+  <div class="container">
+    <div class="contact-inner">
+      <div><span class="clogo">MSCI LABS</span><span class="cslogan">GAME · BLOCKCHAIN · AI</span></div>
+      <div class="cdetails">
+        <div><div class="cdl">Thành lập</div><div class="cdv">2022</div></div>
+        <div><div class="cdl">Quốc tế từ</div><div class="cdv">2024</div></div>
+        <div><div class="cdl">Hệ sinh thái</div><div class="cdv">cdhc.vn</div></div>
+        <div><div class="cdl">Trụ sở</div><div class="cdv">Việt Nam</div></div>
+      </div>
+      <div class="cdisclaimer">Mọi đề xuất hợp tác, scope dự án và điều khoản thương mại được trao đổi trực tiếp với từng đối tác quan tâm.</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <span>© 2026 MSCI LABS — CAPABILITY STATEMENT</span>
+  <span>GAME · BLOCKCHAIN · AI</span>
+  <span>cdhc.vn</span>
+</footer>
+
+</div><!-- /.wrapper -->
+
+<script>
+/* ══════════════════════════════════════
+   LOADING SCREEN
+══════════════════════════════════════ */
+const loaderMsgs = [
+  'LOADING CAPABILITY MODULES...',
+  'CONNECTING TO BLOCKCHAIN NODES...',
+  'INITIALIZING AI ENGINE...',
+  'RENDERING TECH PROFILE...',
+  'SYSTEM READY.'
+];
+const bar = document.getElementById('loader-bar');
+const pct = document.getElementById('loader-pct');
+const status = document.getElementById('loader-status');
+let prog = 0;
+const iv = setInterval(() => {
+  prog += Math.random() * 3 + 1;
+  if (prog >= 100) { prog = 100; clearInterval(iv); }
+  bar.style.width = prog + '%';
+  pct.textContent = Math.floor(prog) + '%';
+  const idx = Math.floor((prog / 100) * (loaderMsgs.length - 1));
+  status.textContent = loaderMsgs[idx] || loaderMsgs[loaderMsgs.length - 1];
+  if (prog === 100) {
+    setTimeout(() => {
+      const ldr = document.getElementById('loader');
+      ldr.style.transition = 'opacity 0.8s ease';
+      ldr.style.opacity = '0';
+      setTimeout(() => { ldr.style.display = 'none'; }, 800);
+    }, 300);
+  }
+}, 40);
+
+/* ══════════════════════════════════════
+   CUSTOM CURSOR
+══════════════════════════════════════ */
+const cur = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+function animCursor() {
+  cur.style.left = mx + 'px';
+  cur.style.top = my + 'px';
+  rx += (mx - rx) * 0.12;
+  ry += (my - ry) * 0.12;
+  ring.style.left = rx + 'px';
+  ring.style.top = ry + 'px';
+  requestAnimationFrame(animCursor);
+}
+animCursor();
+document.addEventListener('mousedown', () => { cur.style.transform = 'translate(-50%,-50%) scale(1.8)'; ring.style.transform = 'translate(-50%,-50%) scale(0.7)'; });
+document.addEventListener('mouseup', () => { cur.style.transform = 'translate(-50%,-50%) scale(1)'; ring.style.transform = 'translate(-50%,-50%) scale(1)'; });
+
+/* ══════════════════════════════════════
+   SCROLL PROGRESS
+══════════════════════════════════════ */
+const spBar = document.getElementById('scroll-progress');
+window.addEventListener('scroll', () => {
+  const pct = window.scrollY / (document.documentElement.scrollHeight - window.innerHeight);
+  spBar.style.transform = `scaleX(${pct})`;
+});
+
+/* ══════════════════════════════════════
+   MATRIX RAIN
+══════════════════════════════════════ */
+(function() {
+  const c = document.getElementById('c-matrix');
+  const ctx = c.getContext('2d');
+  c.width = window.innerWidth;
+  c.height = window.innerHeight;
+  window.addEventListener('resize', () => { c.width = window.innerWidth; c.height = window.innerHeight; });
+  const chars = '01アイウエオカキクケコABCDEFGHIJKLMN0123456789MSCI';
+  const fontSize = 13;
+  const cols = Math.floor(c.width / fontSize);
+  const drops = Array(cols).fill(1);
+  function drawMatrix() {
+    ctx.fillStyle = 'rgba(2,4,8,0.05)';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = '#00ffe7';
+    ctx.font = fontSize + 'px Share Tech Mono';
+    for (let i = 0; i < drops.length; i++) {
+      const txt = chars[Math.floor(Math.random() * chars.length)];
+      ctx.fillText(txt, i * fontSize, drops[i] * fontSize);
+      if (drops[i] * fontSize > c.height && Math.random() > 0.975) drops[i] = 0;
+      drops[i]++;
+    }
+  }
+  setInterval(drawMatrix, 55);
+})();
+
+/* ══════════════════════════════════════
+   PARTICLE NETWORK
+══════════════════════════════════════ */
+(function() {
+  const c = document.getElementById('c-particles');
+  const ctx = c.getContext('2d');
+  let W = c.width = window.innerWidth;
+  let H = c.height = window.innerHeight;
+  window.addEventListener('resize', () => { W = c.width = window.innerWidth; H = c.height = window.innerHeight; });
+  const N = 70;
+  const pts = Array.from({length: N}, () => ({
+    x: Math.random() * W, y: Math.random() * H,
+    vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35,
+    r: Math.random() * 1.2 + .5,
+    a: Math.random() * .5 + .2
+  }));
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    for (let i = 0; i < N; i++) {
+      for (let j = i + 1; j < N; j++) {
+        const dx = pts[i].x - pts[j].x;
+        const dy = pts[i].y - pts[j].y;
+        const d = Math.sqrt(dx*dx + dy*dy);
+        if (d < 130) {
+          ctx.beginPath();
+          ctx.strokeStyle = `rgba(0,255,231,${.1 * (1 - d/130)})`;
+          ctx.lineWidth = .5;
+          ctx.moveTo(pts[i].x, pts[i].y);
+          ctx.lineTo(pts[j].x, pts[j].y);
+          ctx.stroke();
+        }
+      }
+      ctx.beginPath();
+      ctx.arc(pts[i].x, pts[i].y, pts[i].r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(0,255,231,${pts[i].a})`;
+      ctx.fill();
+      pts[i].x += pts[i].vx; pts[i].y += pts[i].vy;
+      if (pts[i].x < 0 || pts[i].x > W) pts[i].vx *= -1;
+      if (pts[i].y < 0 || pts[i].y > H) pts[i].vy *= -1;
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ══════════════════════════════════════
+   TEXT SCRAMBLE
+══════════════════════════════════════ */
+class TextScramble {
+  constructor(el) { this.el = el; this.chars = '!<>-_\\/[]{}—=+*^?#アイウエオ01'; this.update = this.update.bind(this); }
+  setText(newText) {
+    const len = newText.length;
+    const old = this.el.innerText;
+    const promise = new Promise(resolve => this.resolve = resolve);
+    this.queue = [];
+    for (let i = 0; i < Math.max(old.length, len); i++) {
+      const from = old[i] || '';
+      const to = newText[i] || '';
+      const start = Math.floor(Math.random() * 20);
+      const end = start + Math.floor(Math.random() * 20);
+      this.queue.push({ from, to, start, end });
+    }
+    cancelAnimationFrame(this.frameRequest);
+    this.frame = 0;
+    this.update();
+    return promise;
+  }
+  update() {
+    let output = '';
+    let complete = 0;
+    for (let i = 0, n = this.queue.length; i < n; i++) {
+      let { from, to, start, end, char } = this.queue[i];
+      if (this.frame >= end) { complete++; output += to; }
+      else if (this.frame >= start) {
+        if (!char || Math.random() < .28) { char = this.randomChar(); this.queue[i].char = char; }
+        output += `<span style="color:rgba(0,255,231,0.5)">${char}</span>`;
+      } else { output += from; }
+    }
+    this.el.innerHTML = output;
+    if (complete === this.queue.length) { this.resolve(); } else { this.frameRequest = requestAnimationFrame(this.update); this.frame++; }
+  }
+  randomChar() { return this.chars[Math.floor(Math.random() * this.chars.length)]; }
+}
+
+/* Scramble hero title on load */
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    const t1 = document.querySelector('.hero-title .t1');
+    const t2 = document.querySelector('.hero-title .t2');
+    if (t1) { const s = new TextScramble(t1); s.setText('MSCI'); }
+    if (t2) { setTimeout(() => { const s2 = new TextScramble(t2); s2.setText('LABS'); }, 300); }
+  }, 1800);
+});
+
+/* ══════════════════════════════════════
+   SCROLL REVEAL
+══════════════════════════════════════ */
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('on'); });
+}, { threshold: 0.1 });
+document.querySelectorAll('.rv, .cap-card, .tl-item').forEach(el => obs.observe(el));
+
+/* ══════════════════════════════════════
+   COUNTER ANIMATION
+══════════════════════════════════════ */
+function animCount(el, target, dur = 1800) {
+  let s = 0; const step = target / (dur / 16);
+  const t = setInterval(() => {
+    s += step;
+    if (s >= target) { el.textContent = target + '+'; clearInterval(t); }
+    else el.textContent = Math.floor(s);
+  }, 16);
+}
+const cObs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.querySelectorAll('[data-t]').forEach(el => animCount(el, parseInt(el.dataset.t)));
+      cObs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.5 });
+const sp = document.querySelector('.stats-panel');
+if (sp) cObs.observe(sp);
+
+/* ══════════════════════════════════════
+   GLITCH EFFECT ON LOGO
+══════════════════════════════════════ */
+setInterval(() => {
+  const logo = document.querySelector('.nav-logo');
+  if (!logo) return;
+  logo.style.textShadow = '-2px 0 #ff00aa, 2px 0 #00ffe7';
+  logo.style.transform = 'skewX(-0.5deg)';
+  setTimeout(() => {
+    logo.style.textShadow = '0 0 20px rgba(0,255,231,0.3)';
+    logo.style.transform = '';
+  }, 100);
+}, 6000);
+</script>
+</body>
+</html>
